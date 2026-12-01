@@ -1,7 +1,7 @@
 from collections import deque
 
 from .neighbors import get_neighbors
-from domain import initialize_domains
+from .domain import initialize_domains
 
 
 def revise(domains, xi, xj):
