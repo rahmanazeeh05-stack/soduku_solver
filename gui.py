@@ -17,11 +17,11 @@ Solver choice (right panel):
 """
 import time
 import tkinter as tk
-from tkinter import ttk, messagebox, filedialog
+from tkinter import ttk, messagebox
 
 from board import *            # SIZE, BOX_SIZE, EMPTY, copy_board, initialize_board
 from backtracking import *     # is_valid, find_best_empty_cell, solve_sudoku, generate_sudoku
-from arc.trace import ac3_steps, describe, cell_name, build_tree   # AC-3 as a step generator + derivation tree
+from arc.trace import ac3_steps, describe, cell_name   # AC-3 as a step generator
 import benchmark
 
 CELL, PAD = 60, 12
@@ -143,7 +143,6 @@ class App:
                           ("Clear / Reset", self.clear), ("Validate input", self.validate),
                           ("Check my entries", self.check), ("Solve (animated)", self.solve),
                           ("Skip animation", self.skip), ("Stop", self.stop),
-                          ("Show AC-3 tree", self.show_tree),
                           ("Benchmark levels", self.run_benchmark)]:
             ttk.Button(right, text=text, command=cmd).pack(fill="x", pady=2)
         ttk.Label(right, text="Speed").pack(anchor="w", pady=(8, 0))
@@ -405,41 +404,6 @@ class App:
                 self.draw()
 
     # ------------------------------------------------------------ report extras
-    def show_tree(self):
-        """Open a window with the arc-consistency (derivation) tree of the last AC-3 run.
-        Roots are the given cells; each cell AC-3 fixed hangs under the cell that forced it.
-        The tree can be saved as a .txt file for the report."""
-        if self.animating:
-            return
-        if not any(ev[0] == "assign" for ev in self.events):
-            messagebox.showinfo("AC-3 tree", "Run Solve with the AC-3 solver first "
-                                             "(the tree needs at least one cell fixed by AC-3).")
-            return
-        text = build_tree(self.events, self.puzzle)
-        n_given = sum(1 for row in self.puzzle for v in row if v)
-        header = (f"Arc-consistency tree  ({n_given} given cells, "
-                  f"{self.stats.get('assigned', 0)} cells fixed by AC-3)\n"
-                  f"Notation: child = cell fixed because of its parent's arc revision\n"
-                  + "-" * 60 + "\n")
-        win = tk.Toplevel(self.root)
-        win.title("AC-3 tree")
-        box = tk.Text(win, width=60, height=35, font=("Courier", 10))
-        sb = ttk.Scrollbar(win, command=box.yview)
-        box.configure(yscrollcommand=sb.set)
-        box.insert("1.0", header + text)
-        box.configure(state="disabled")
-
-        def save():
-            f = filedialog.asksaveasfilename(parent=win, defaultextension=".txt",
-                                             initialfile="ac3_tree.txt")
-            if f:
-                with open(f, "w", encoding="utf-8") as fh:
-                    fh.write(header + text + "\n")
-
-        ttk.Button(win, text="Save as .txt", command=save).pack(side="bottom", pady=4)
-        box.pack(side="left", fill="both", expand=True)
-        sb.pack(side="left", fill="y")
-
     def run_benchmark(self):
         if self.animating:
             return

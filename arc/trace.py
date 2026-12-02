@@ -78,34 +78,3 @@ def describe(ev, domains=None):
     if kind == "init":
         return "Domains initialised: given -> {v}, empty -> {1..9}"
     return str(ev)
-
-
-def build_tree(events, givens_board):
-    """Arc-consistency (derivation) tree as text.
-
-    Roots are the given cells.  A cell that AC-3 fixes (assign event) is attached to the
-    cell Xj of the arc whose revision removed its last extra candidate, i.e. the cell
-    that forced it.  Children are shown with the value removed on the way.
-    """
-    children, last_xj = {}, None
-    for ev in events:
-        if ev[0] == "revise":
-            last_xj = ev[2]
-        elif ev[0] == "assign":
-            cell = (ev[1], ev[2])
-            children.setdefault(last_xj, []).append((cell, ev[3]))
-    roots = [(r, c) for r in range(SIZE) for c in range(SIZE) if givens_board[r][c]]
-    lines = []
-
-    def walk(cell, value, prefix, last):
-        lines.append(f"{prefix}{'`-- ' if last else '|-- '}{cell_name(cell)} = {value}")
-        kids = children.get(cell, [])
-        for i, (kc, kv) in enumerate(kids):
-            walk(kc, kv, prefix + ("    " if last else "|   "), i == len(kids) - 1)
-
-    for cell in roots:
-        lines.append(f"{cell_name(cell)} = {givens_board[cell[0]][cell[1]]}  [given]")
-        kids = children.get(cell, [])
-        for i, (kc, kv) in enumerate(kids):
-            walk(kc, kv, "", i == len(kids) - 1)
-    return "\n".join(lines)
